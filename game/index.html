@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>SKYJUMP: полёт</title>
+<meta name="claude:search" content="Игра-прототип SKYJUMP: прыжок на лыжах с трамплина, которым управляют телом через камеру телефона или ноутбука. Присед разгоняет, резкое распрямление у края толкает, в полёте нужно наклоняться против ветра, перед касанием присесть. Можно играть и пальцем, мышью, клавишами или смотреть автопилот. Вид от первого лица, размытие от скорости, перспектива за головой. Ski jumping, motion control, body tracking game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Sofia+Sans+Extra+Condensed:ital,wght@1,800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff;--soft:#d5e0ff;--deep:#101b46;--hot:#ff6a2b;--ok:#6ff0c2;--head:italic 800 1em/1 "Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.45 Onest,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:600 16px/1.2 Onest,system-ui,sans-serif;color:var(--ink);border:0;border-radius:12px;min-height:46px;padding:10px 18px;background:rgba(16,27,70,.78);cursor:pointer}
+button:focus-visible,input:focus-visible,#view:focus-visible{outline:3px solid var(--ok);outline-offset:2px}#view:focus-visible{outline:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:var(--head);font-size:clamp(40px,9vw,76px)}
+.hud{position:fixed;pointer-events:none;text-shadow:0 2px 14px rgba(6,12,36,.7)}
+#speed{right:max(20px,4vw);bottom:max(16px,3vh);font:var(--head);font-size:clamp(50px,9vmin,104px);font-variant-numeric:tabular-nums}
+#speed small{font-size:.42em;color:var(--soft);margin-left:.15em}
+#dst{top:max(14px,3vh);left:0;right:0;text-align:center;font:var(--head);font-size:clamp(54px,11vmin,130px);font-variant-numeric:tabular-nums}
+#call{top:17vh;left:12px;right:12px;text-align:center;opacity:0}
+#big{font:var(--head);font-size:clamp(52px,13vmin,150px)}#sub{font:var(--head);font-size:clamp(26px,5vmin,54px);color:var(--ok);margin-top:.15em}
+#call.pop{animation:pop 2.4s cubic-bezier(.1,.9,.2,1) both}@keyframes pop{0%{opacity:0;transform:scale(1.5)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+body[data-st=menu] #call{display:none}
+#sub[data-bad=true]{color:#ffb23e}
+.gauge{left:50%;transform:translateX(-50%);bottom:max(26px,5vh);width:min(46vw,520px);text-align:center;font:var(--head);font-size:clamp(24px,4.6vmin,50px)}
+.rail{position:relative;height:14px;border-radius:7px;background:rgba(12,20,58,.75);margin-top:12px}
+.rail i{position:absolute;top:-4px;height:22px;border-radius:7px;background:rgba(111,240,194,.55)}
+.rail b{position:absolute;top:-7px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#fff;box-shadow:0 0 16px var(--ok)}
+.rail b[data-ok=false]{background:var(--hot);box-shadow:0 0 18px var(--hot)}
+#menu{position:fixed;left:max(20px,4vw);bottom:max(16px,3vh);max-width:min(520px,calc(100vw - 40px));text-shadow:0 1px 10px rgba(6,12,36,.8)}
+#menu::before{content:'';position:fixed;z-index:-1;inset:auto 0 0 0;height:min(62vh,430px);background:linear-gradient(transparent,rgba(12,20,58,.80) 70%);pointer-events:none}
+#menu{max-height:calc(100% - 90px);overflow-y:auto}
+#menu h1{font:var(--head);font-size:clamp(46px,10vmin,92px);margin:0 0 8px}#menu p{margin:0 0 16px}
+#menu .row{display:flex;flex-wrap:wrap;gap:10px}#body{background:var(--hot);color:#1a0d06}
+#asking{top:15vh;left:16px;right:16px;text-align:center}#ask{font:var(--head);font-size:clamp(44px,12vmin,130px)}#asks{font-size:clamp(18px,3vmin,30px);font-weight:600;margin-top:.4em}
+#tuckg{right:max(20px,4vw);top:30%;width:92px;text-align:center;font:var(--head);font-size:clamp(22px,4vmin,40px)}#tuckg div{position:relative;width:20px;height:24vh;margin:0 auto 10px;border-radius:10px;background:rgba(12,20,58,.75);overflow:hidden}#tuckv{position:absolute;inset:auto 0 0 0;background:var(--hot)}#tuckv[data-ok=true]{background:var(--ok)}
+#wind{left:50%;transform:translateX(-50%);bottom:calc(max(26px,5vh) + clamp(24px,4.6vmin,50px) + 44px);text-align:center;font:var(--head);font-size:clamp(24px,4.6vmin,50px)}#wind svg{display:block;width:clamp(90px,17vmin,190px);margin:0 auto 6px;transform:scaleX(var(--w,1));filter:drop-shadow(0 2px 10px rgba(6,12,36,.7))}
+#camw{position:fixed;left:max(16px,2vw);bottom:max(16px,3vh);display:grid;gap:8px;justify-items:start}#camw:has(#pip[hidden]){display:none}#pip{position:relative;width:200px;aspect-ratio:16/9;border-radius:18px;overflow:hidden;border:3px solid #fff;background:#0c143a}#pip video,#pip canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#pip video{transform:scaleX(-1)}#stat{position:absolute;left:0;right:0;bottom:0;padding:12px 8px 4px;font-size:13px;line-height:1.25;text-align:center;background:linear-gradient(transparent,rgba(12,20,58,.9))}
+#camrow{display:grid;gap:4px}#panel label#camrow[hidden]{display:none}#camsel{width:100%;min-height:44px;font:16px Onest,system-ui,sans-serif;color:#fff;background:#2b4190;border:0;border-radius:10px;padding:8px}
+#res{margin-bottom:16px}#pts{font:var(--head);font-size:clamp(30px,6vmin,52px);margin-bottom:8px}#rows>div{display:grid;grid-template-columns:76px minmax(0,1fr) 128px;gap:10px;align-items:center;min-height:28px;flex-wrap:nowrap}#rows i{height:8px;border-radius:4px;background:rgba(255,255,255,.22);overflow:hidden}#rows u{display:block;height:100%;background:var(--ok)}
+#camnote{min-height:1.45em;margin:10px 0 0!important;color:#ffe0c2}
+body[data-st=menu]:has(#pip:not([hidden])) #menu{left:calc(max(16px,2vw) + var(--pw,200px) + 24px)}
+body[data-st=play] #menu,body[data-st=menu] #speed,body:not([data-st]) #menu,body:not([data-st]) #top,body:not([data-st]) .hud{display:none}
+#top{position:fixed;top:max(14px,2.4vh);right:max(16px,2vw);display:flex;gap:8px}
+#panel{position:fixed;top:calc(max(14px,2.4vh) + 56px);right:max(16px,2vw);width:min(330px,calc(100vw - 32px));max-height:calc(100% - 86px);overflow:auto;background:rgba(16,27,70,.94);border-radius:16px;padding:18px}
+#panel label{display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:12px}
+#panel input[type=range]{width:100%;height:32px;accent-color:var(--hot);margin:0 0 6px}#panel input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot);flex:none}
+#tvtest{width:100%;background:#2b4190}#tvnote,#diag{margin:8px 0 0;font-size:14px;color:var(--soft)}
+#beat{position:fixed;inset:0;z-index:5;background:#0c143a;display:grid;align-content:center;justify-items:center;gap:22px;padding:20px;text-align:center;touch-action:none}#beatn{font:var(--head);font-size:clamp(30px,6vmin,60px)}#beatw{position:relative;width:70vw;height:120px;container-type:inline-size;display:grid;place-items:center}#beatw b{position:absolute;top:0;bottom:0;width:14px;border-radius:7px;background:#33457f}#beatl{left:-34px}#beatr{right:-34px}#beatw b[data-on='1']{background:var(--ok);box-shadow:0 0 40px var(--ok)}#beatdot{width:44px;height:44px;border-radius:50%;background:#fff}#beat p{margin:0}
+#cmp{width:100%;margin-top:10px;background:#2b4190}
+@media(max-width:560px){body[data-st=menu] #camw{display:none}body[data-st=menu]:has(#pip:not([hidden])) #menu{left:20px}#camw{bottom:auto;top:76px}#asking{top:46vh}#tuckg{right:8px}#wind{bottom:206px}#dst{top:76px}.gauge{width:calc(100vw - 48px);bottom:112px}#speed{left:0;right:0;text-align:center}}
+@media(max-height:460px){#menu p:not(#camnote){display:none}#menu h1{font-size:40px}#call{top:12vh}#big{font-size:52px}}
+#panel h2{font:600 16px/1.3 Onest,system-ui,sans-serif;margin:14px 0 2px;color:var(--soft)}#panel h2:first-child{margin-top:0}
+#panel .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#panel .seg label{justify-content:center;border-radius:10px;background:#2b4190;font-size:15px;position:relative;cursor:pointer}.seg input{position:absolute;opacity:0;inset:0}#panel .seg label:has(:checked){background:var(--hot);color:#1a0d06}.seg label:has(:focus-visible){outline:3px solid var(--ok)}
+</style></head><body>
+<canvas id="view" tabindex="0" aria-label="Прыжок с трамплина от первого лица"></canvas>
+<div id="load">Готовим трамплин</div>
+<div class="hud" id="dst"></div>
+<div class="hud" id="call" role="status"><div id="big"></div><div id="sub"></div></div>
+<div class="hud" id="asking" role="status" hidden><div id="ask"></div><div id="asks"></div></div>
+<div class="hud" id="tuckg" hidden><div><b id="tuckv"></b></div><span id="tuckt"></span></div>
+<div class="hud" id="wind" hidden><svg viewBox="0 0 200 60" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 30H180M154 9l28 21-28 21M40 12h66M26 48h66"/></svg><span id="windt"></span></div>
+<div class="hud gauge" id="bar" hidden><span id="tip"></span><div class="rail"><i style="left:81%;width:10%"></i><b id="dot"></b></div></div>
+<div class="hud gauge" id="bal" hidden><span id="lean"></span><div class="rail"><i style="left:40%;width:20%"></i><b id="ball"></b></div></div>
+<div class="hud" id="speed"><span id="spd">0</span><small>км/ч</small></div>
+<div id="camw"><button id="stop">Выключить камеру</button><div id="pip" hidden><video id="cam" playsinline muted></video><canvas id="skel"></canvas><div id="stat"></div></div></div>
+<section id="menu"><h1>SKYJUMP</h1>
+<div id="res" hidden><div id="pts"></div><div id="rows"></div></div>
+<p>Присядь и разгонись, резко распрямись у края, наклоняйся против ветра, перед касанием снова присядь. Пальцем: держи, смахни вверх, веди вбок, смахни вниз.</p>
+<div class="row"><button id="body">Играть телом</button><button id="go">Пальцем или мышью</button><button id="watch">Смотреть</button></div><p id="camnote" role="status">Видео с камеры не покидает это устройство.</p></section>
+<div id="top"><button id="full" hidden>На весь экран</button><button id="tune" aria-expanded="false" aria-controls="panel">Настройки</button></div>
+<div id="panel" hidden>
+<h2 id="gq">Чёткость картинки</h2><div class="seg" role="radiogroup" aria-labelledby="gq"><label><input type="radio" name="gfx" id="gfx-auto" value="auto">Авто</label><label><input type="radio" name="gfx" id="gfx-high" value="high">Высокая</label><label><input type="radio" name="gfx" id="gfx-low" value="low">Быстрая</label></div>
+<label id="camrow" for="camsel" hidden>Камера<select id="camsel"></select></label>
+<h2>Задержка</h2>
+<label for="lag"><span>Добавить задержку камеры</span><b id="lagv"></b></label><input id="lag" type="range" min="0" max="400" step="20">
+<label>Засчитывать по времени движения<input type="checkbox" id="f-comp"></label>
+<label for="tv"><span>Поправка на телевизор</span><b id="tvv"></b></label><input id="tv" type="range" min="0" max="250" step="10">
+<button id="tvtest">Измерить задержку телевизора</button><p id="tvnote" role="status"></p>
+<h2>Телевизор как окно</h2>
+<label>Картинка следит за головой<input type="checkbox" id="f-win"></label>
+<label for="winp"><span>Сила окна</span><b id="winpv"></b></label><input id="winp" type="range" min="0" max="150" step="10">
+<h2>Полёт</h2>
+<label for="blur"><span>Размытие от скорости</span><b id="blurv"></b></label><input id="blur" type="range" min="0" max="250" step="10">
+<label>Угол обзора растёт со скоростью<input type="checkbox" id="f-fov"></label>
+<label>Тряска и удар при приземлении<input type="checkbox" id="f-shake"></label>
+<label>Снег навстречу<input type="checkbox" id="f-snow"></label>
+<label>Замедление на толчке<input type="checkbox" id="f-slow"></label>
+<label>Звук ветра<input type="checkbox" id="f-sound"></label>
+<button id="cmp" aria-pressed="false">Сравнить без эффектов</button><p id="diag"></p></div>
+<div id="beat" hidden><div id="beatn" role="status"></div><div id="beatw"><b id="beatl"></b><b id="beatr"></b><i id="beatdot"></i></div><p>Нажимай пробел, мышь или экран в момент, когда шар касается края</p><button id="beatx">Отмена</button></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+<script type="module" src="js/live.js"></script>
+</body></html>
